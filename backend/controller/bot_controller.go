@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/ydzydzydz/pmail_telegram_push/controller/response"
 	"github.com/ydzydzydz/pmail_telegram_push/logger"
@@ -58,9 +59,14 @@ func (c *BotController) SendTestMessage(userID int, requestData string) string {
 		logger.PluginLogger.Error().Err(err).Msg("反序列化测试消息请求失败")
 		return response.ErrorResponse("反序列化测试消息请求失败").Json()
 	}
+	setting.ChatID = strings.TrimSpace(setting.ChatID)
 	if setting.ChatID == "" {
 		logger.PluginLogger.Error().Msg("测试消息 Chat ID 不能为空")
 		return response.ErrorResponse("测试消息 Chat ID 不能为空").Json()
+	}
+	if setting.MessageThreadID < 0 {
+		logger.PluginLogger.Error().Int("message_thread_id", setting.MessageThreadID).Msg("话题 ID 不能为负数")
+		return response.ErrorResponse("话题 ID 不能为负数").Json()
 	}
 
 	err := c.sender.SendTestMessage(context.Background(), &setting)

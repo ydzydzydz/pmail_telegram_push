@@ -43,6 +43,10 @@ func (c *SettingController) UpdateSetting(userID int, requestData string) string
 
 	setting.UserID = userID
 	setting.ChatID = strings.TrimSpace(setting.ChatID)
+	if setting.MessageThreadID < 0 {
+		logger.PluginLogger.Error().Int("message_thread_id", setting.MessageThreadID).Msg("话题 ID 不能为负数")
+		return response.ErrorResponse("话题 ID 不能为负数").Json()
+	}
 	if err := c.settingService.UpdateSetting(userID, &setting); err != nil {
 		logger.PluginLogger.Error().Err(err).Msg("更新Telegram Push设置失败")
 		return response.ErrorResponse("更新Telegram Push设置失败").Json()

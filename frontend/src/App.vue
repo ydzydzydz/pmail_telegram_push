@@ -22,6 +22,7 @@
       </template>
 
       <el-form
+        ref="formRef"
         :model="formData"
         :rules="rules"
         label-width="180px"
@@ -33,6 +34,16 @@
             v-model="formData.chat_id"
             placeholder="请输入 Telegram Chat ID，置空则禁用推送"
             id="chat_id"
+          />
+        </el-form-item>
+
+        <el-form-item label="Telegram 话题 ID" prop="message_thread_id">
+          <el-input
+            v-model="formData.message_thread_id"
+            placeholder="可选，仅超级群组话题（Forum Topic）需要，置空则不指定"
+            id="message_thread_id"
+            clearable
+            :disabled="formData.chat_id.trim().length === 0"
           />
         </el-form-item>
 
@@ -60,6 +71,13 @@
         <el-form-item label="禁用链接预览">
           <el-switch
             v-model="formData.disable_link_preview"
+            :disabled="formData.chat_id.trim().length === 0"
+          />
+        </el-form-item>
+
+        <el-form-item label="静默推送">
+          <el-switch
+            v-model="formData.disable_notification"
             :disabled="formData.chat_id.trim().length === 0"
           />
         </el-form-item>
@@ -122,6 +140,7 @@
 import { ref, onMounted } from 'vue'
 import resizeIframeHeight from '@/utils/resize'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import SaveIcon from '@/assets/icons/save-line.svg'
 import TelegramIcon from '@/assets/icons/telegram.svg'
 import LinkIcon from '@/assets/icons/link.svg'
@@ -164,14 +183,39 @@ const contactBot = () => {
   window.open(botInfo.value.bot_link, '_blank')
 }
 
-const formData = ref<Setting>({
+interface SettingForm extends Omit<Setting, 'message_thread_id'> {
+  message_thread_id: string
+}
+
+const formRef = ref<FormInstance>()
+const formData = ref<SettingForm>({
   chat_id: '',
+  message_thread_id: '',
   show_content: true,
   spoiler_content: true,
   send_attachments: true,
   disable_link_preview: true,
+  disable_notification: false,
 })
-const rules = {
+
+const validateMessageThreadId = (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void,
+) => {
+  const trimmed = value.trim()
+  if (trimmed === '') {
+    callback()
+    return
+  }
+  if (!/^[1-9]\d*$/.test(trimmed) || Number(trimmed) > 2147483647) {
+    callback(new Error('话题 ID 必须为正整数，或置空不指定'))
+    return
+  }
+  callback()
+}
+
+const rules: FormRules<SettingForm> = {
   chat_id: [
     {
       required: false,
@@ -180,14 +224,39 @@ const rules = {
       whitespace: false,
     },
   ],
+  message_thread_id: [
+    {
+      validator: validateMessageThreadId,
+      trigger: ['blur', 'change'],
+    },
+  ],
 }
+
+const toSettingPayload = (form: SettingForm): Setting => {
+  const trimmedThreadId = form.message_thread_id.trim()
+  return {
+    chat_id: form.chat_id.trim(),
+    message_thread_id: trimmedThreadId ? Number.parseInt(trimmedThreadId, 10) : 0,
+    show_content: form.show_content,
+    spoiler_content: form.spoiler_content,
+    send_attachments: form.send_attachments,
+    disable_link_preview: form.disable_link_preview,
+    disable_notification: form.disable_notification,
+  }
+}
+
 // 获取插件配置
 const fetchSetting = () => {
   loading.value = true
   getSetting()
     .then((response) => {
       if (response.data) {
-        formData.value = response.data
+        formData.value = {
+          ...response.data,
+          message_thread_id:
+            response.data.message_thread_id > 0 ? String(response.data.message_thread_id) : '',
+          disable_notification: response.data.disable_notification ?? false,
+        }
       }
     })
     .catch((error) => {
@@ -202,7 +271,7 @@ const fetchSetting = () => {
 // 保存插件配置
 const saveSetting = () => {
   loading.value = true
-  updateSetting(formData.value || {})
+  updateSetting(toSettingPayload(formData.value))
     .then(() => {
       saved.value = true
       ElMessage.success('设置已保存')
@@ -217,23 +286,35 @@ const saveSetting = () => {
 }
 
 // 确认保存设置
-const confirmSubmit = () => {
+const confirmSubmit = async () => {
+  try {
+    await formRef.value?.validate()
+  } catch {
+    return
+  }
   ElMessageBox.confirm('确认保存设置吗？', '保存设置', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
-  }).then(() => {
-    saveSetting()
   })
+    .then(() => {
+      saveSetting()
+    })
+    .catch(() => {})
 }
 
-const postTestMessage = () => {
-  loading.value = true
-  if (!formData.value.chat_id) {
+const postTestMessage = async () => {
+  if (!formData.value.chat_id.trim()) {
     ElMessage.error('请输入 Chat ID')
     return
   }
-  testMessage(formData.value)
+  try {
+    await formRef.value?.validate()
+  } catch {
+    return
+  }
+  loading.value = true
+  testMessage(toSettingPayload(formData.value))
     .then((response) => {
       if (response.code === 0) {
         ElMessage.success(response.message)

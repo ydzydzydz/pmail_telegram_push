@@ -60,9 +60,13 @@ func (s *TelegramBotSender) SendNotification(ctx context.Context, setting *model
 // SendTestMessage 发送测试消息
 func (s *TelegramBotSender) SendTestMessage(ctx context.Context, setting *model.PluginTelegramPushSettingModel) error {
 	params := &bot.SendMessageParams{
-		ChatID:    setting.ChatID,
-		Text:      "这是一条测试消息",
-		ParseMode: models.ParseModeHTML,
+		ChatID:              setting.ChatID,
+		Text:                "这是一条测试消息",
+		ParseMode:           models.ParseModeHTML,
+		DisableNotification: setting.DisableNotification,
+	}
+	if setting.MessageThreadID > 0 {
+		params.MessageThreadID = setting.MessageThreadID
 	}
 	_, err := s.bot.SendMessage(ctx, params)
 	return err
@@ -130,13 +134,17 @@ func buildSendButton(pmailBaseUrl string, userEmailID int) *models.InlineKeyboar
 func (s *TelegramBotSender) sendMessage(ctx context.Context, setting *model.PluginTelegramPushSettingModel, userEmailID int, email *parsemail.Email) (msg *models.Message, err error) {
 
 	params := &bot.SendMessageParams{
-		ChatID:      setting.ChatID,
-		Text:        buildSendText(email, setting),
-		ParseMode:   models.ParseModeHTML,
-		ReplyMarkup: buildSendButton(s.pmailBaseUrl, userEmailID),
+		ChatID:              setting.ChatID,
+		Text:                buildSendText(email, setting),
+		ParseMode:           models.ParseModeHTML,
+		ReplyMarkup:         buildSendButton(s.pmailBaseUrl, userEmailID),
+		DisableNotification: setting.DisableNotification,
 		LinkPreviewOptions: &models.LinkPreviewOptions{
 			IsDisabled: &setting.DisableLinkPreview,
 		},
+	}
+	if setting.MessageThreadID > 0 {
+		params.MessageThreadID = setting.MessageThreadID
 	}
 	return s.bot.SendMessage(ctx, params)
 }
@@ -146,11 +154,15 @@ func (s *TelegramBotSender) sendAttachmentsBatch(ctx context.Context, id int, em
 
 	// 引用消息中包含附件关键字
 	params := &bot.SendMediaGroupParams{
-		ChatID: setting.ChatID,
+		ChatID:              setting.ChatID,
+		DisableNotification: setting.DisableNotification,
 		ReplyParameters: &models.ReplyParameters{
 			MessageID: id,
 			Quote:     fmt.Sprintf("📎 附件：%d 个", len(email.Attachments)),
 		},
+	}
+	if setting.MessageThreadID > 0 {
+		params.MessageThreadID = setting.MessageThreadID
 	}
 
 	// 批量发送附件, 每个批次最多 TELEGRAM_ATTACHMENT_MAX_COUNT 个附件
