@@ -44,6 +44,7 @@ export const getSettingMock = Mock.mock(
       message: '获取设置信息成功',
       data: {
         chat_id: Random.string('number', 9),
+        message_thread_id: 0,
         show_content: Random.boolean(),
         spoiler_content: Random.boolean(),
         send_attachments: Random.boolean(),

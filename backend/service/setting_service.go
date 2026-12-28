@@ -17,6 +17,7 @@ type SettingService struct {
 
 const (
 	DefaultChatID             = ""   // 默认聊天id, 为空时, 则不发送
+	DefaultMessageThreadID    = 0    // 默认话题id, 为 0 时不指定话题
 	DefaultShowContent        = true // 是否显示邮件内容
 	DefaultSpoilerContent     = true // 是否 spoiler 显示邮件内容
 	DefaultSendAttachments    = true // 是否发送附件
@@ -82,6 +83,7 @@ func (s *SettingService) GetSetting(userID int) (*model.PluginTelegramPushSettin
 	defaultSetting := &model.PluginTelegramPushSettingModel{
 		UserID:             userID,
 		ChatID:             DefaultChatID,
+		MessageThreadID:    DefaultMessageThreadID,
 		ShowContent:        DefaultShowContent,
 		SpoilerContent:     DefaultSpoilerContent,
 		SendAttachments:    DefaultSendAttachments,
@@ -96,6 +98,7 @@ func (s *SettingService) UpdateSetting(userID int, setting *model.PluginTelegram
 	defaultSetting := &model.PluginTelegramPushSettingModel{
 		UserID:             userID,
 		ChatID:             DefaultChatID,
+		MessageThreadID:    DefaultMessageThreadID,
 		ShowContent:        DefaultShowContent,
 		SpoilerContent:     DefaultSpoilerContent,
 		SendAttachments:    DefaultSendAttachments,
@@ -113,6 +116,7 @@ func (s *SettingService) CreateDefaultSetting(userID int) error {
 	setting := &model.PluginTelegramPushSettingModel{
 		UserID:             userID,
 		ChatID:             DefaultChatID,
+		MessageThreadID:    DefaultMessageThreadID,
 		ShowContent:        DefaultShowContent,
 		SpoilerContent:     DefaultSpoilerContent,
 		SendAttachments:    DefaultSendAttachments,

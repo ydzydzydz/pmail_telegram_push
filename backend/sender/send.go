@@ -64,6 +64,9 @@ func (s *TelegramBotSender) SendTestMessage(ctx context.Context, setting *model.
 		Text:      "这是一条测试消息",
 		ParseMode: models.ParseModeHTML,
 	}
+	if setting.MessageThreadID > 0 {
+		params.MessageThreadID = setting.MessageThreadID
+	}
 	_, err := s.bot.SendMessage(ctx, params)
 	return err
 }
@@ -138,6 +141,9 @@ func (s *TelegramBotSender) sendMessage(ctx context.Context, setting *model.Plug
 			IsDisabled: &setting.DisableLinkPreview,
 		},
 	}
+	if setting.MessageThreadID > 0 {
+		params.MessageThreadID = setting.MessageThreadID
+	}
 	return s.bot.SendMessage(ctx, params)
 }
 
@@ -151,6 +157,9 @@ func (s *TelegramBotSender) sendAttachmentsBatch(ctx context.Context, id int, em
 			MessageID: id,
 			Quote:     fmt.Sprintf("📎 附件：%d 个", len(email.Attachments)),
 		},
+	}
+	if setting.MessageThreadID > 0 {
+		params.MessageThreadID = setting.MessageThreadID
 	}
 
 	// 批量发送附件, 每个批次最多 TELEGRAM_ATTACHMENT_MAX_COUNT 个附件
