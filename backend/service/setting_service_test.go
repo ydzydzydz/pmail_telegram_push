@@ -45,6 +45,9 @@ func TestSettingService_GetSetting_NotExists(t *testing.T) {
 	if setting.ShowContent != DefaultShowContent {
 		t.Errorf("expected ShowContent %v, got %v", DefaultShowContent, setting.ShowContent)
 	}
+	if setting.DisableNotification != DefaultDisableNotification {
+		t.Errorf("expected DisableNotification %v, got %v", DefaultDisableNotification, setting.DisableNotification)
+	}
 }
 
 func TestSettingService_GetSetting_AlreadyExists(t *testing.T) {
@@ -128,6 +131,9 @@ func TestSettingService_CreateDefaultSetting(t *testing.T) {
 	}
 	if setting.MessageThreadID != DefaultMessageThreadID {
 		t.Errorf("expected default MessageThreadID %d, got %d", DefaultMessageThreadID, setting.MessageThreadID)
+	}
+	if setting.DisableNotification != DefaultDisableNotification {
+		t.Errorf("expected default DisableNotification %v, got %v", DefaultDisableNotification, setting.DisableNotification)
 	}
 }
 
@@ -250,5 +256,123 @@ func TestSettingService_Sync2AutoMigrationFromLegacyTable(t *testing.T) {
 	}
 	if updated.MessageThreadID != 42 {
 		t.Fatalf("expected updated MessageThreadID 42, got %d", updated.MessageThreadID)
+	}
+}
+
+func TestSettingService_UpdateDisableNotification(t *testing.T) {
+	service, cleanup := newTestSettingService(t)
+	defer cleanup()
+
+	silentSetting := &model.PluginTelegramPushSettingModel{
+		UserID:              1,
+		ChatID:              "-1001234567890",
+		MessageThreadID:     42,
+		ShowContent:         true,
+		SpoilerContent:      true,
+		SendAttachments:     true,
+		DisableLinkPreview:  true,
+		DisableNotification: true,
+	}
+	if err := service.UpdateSetting(1, silentSetting); err != nil {
+		t.Fatalf("UpdateSetting(DisableNotification=true) failed: %v", err)
+	}
+
+	got, err := service.GetSetting(1)
+	if err != nil {
+		t.Fatalf("GetSetting after enabling silent failed: %v", err)
+	}
+	if !got.DisableNotification {
+		t.Fatalf("expected DisableNotification true, got false")
+	}
+
+	loudSetting := &model.PluginTelegramPushSettingModel{
+		UserID:              1,
+		ChatID:              "-1001234567890",
+		MessageThreadID:     42,
+		ShowContent:         true,
+		SpoilerContent:      true,
+		SendAttachments:     true,
+		DisableLinkPreview:  true,
+		DisableNotification: false,
+	}
+	if err := service.UpdateSetting(1, loudSetting); err != nil {
+		t.Fatalf("UpdateSetting(DisableNotification=false) failed: %v", err)
+	}
+
+	got, err = service.GetSetting(1)
+	if err != nil {
+		t.Fatalf("GetSetting after disabling silent failed: %v", err)
+	}
+	if got.DisableNotification {
+		t.Fatalf("expected DisableNotification false after reset, got true")
+	}
+}
+
+type preSilentPluginTelegramPushSettingModel struct {
+	ID                 int    `xorm:"id pk autoincr comment('主键')"`
+	UserID             int    `xorm:"user_id int index('idx_uid') comment('用户id') unique('idx_uid')"`
+	ChatID             string `xorm:"chat_id varchar(255) index('idx_cid') index comment('聊天id')"`
+	MessageThreadID    int    `xorm:"message_thread_id int not null default 0 comment('话题id')"`
+	ShowContent        bool   `xorm:"show_content bool not null default 1 comment('是否显示邮件内容')"`
+	SpoilerContent     bool   `xorm:"spoiler_content bool not null default 1 comment('是否 spoiler 显示邮件内容')"`
+	SendAttachments    bool   `xorm:"send_attachments bool not null default 1 comment('是否发送附件')"`
+	DisableLinkPreview bool   `xorm:"disable_link_preview bool not null default 1 comment('是否禁用链接预览')"`
+}
+
+func (preSilentPluginTelegramPushSettingModel) TableName() string {
+	return "plugin_telegram_push_setting"
+}
+
+func TestSettingService_Sync2AutoMigrationDisableNotification(t *testing.T) {
+	db, err := xorm.NewEngine("sqlite", ":memory:")
+	if err != nil {
+		t.Fatalf("failed to create test database: %v", err)
+	}
+	defer db.Close()
+	db.ShowSQL(false)
+
+	if err := db.Sync2(new(preSilentPluginTelegramPushSettingModel)); err != nil {
+		t.Fatalf("failed to create pre-silent table: %v", err)
+	}
+
+	existing := &preSilentPluginTelegramPushSettingModel{
+		UserID:             9,
+		ChatID:             "-1001234567890",
+		MessageThreadID:    42,
+		ShowContent:        true,
+		SpoilerContent:     true,
+		SendAttachments:    true,
+		DisableLinkPreview: true,
+	}
+	if _, err := db.Insert(existing); err != nil {
+		t.Fatalf("failed to insert pre-silent row: %v", err)
+	}
+
+	if err := db.Sync2(new(model.PluginTelegramPushSettingModel)); err != nil {
+		t.Fatalf("Sync2 migration for disable_notification failed: %v", err)
+	}
+
+	settingService := NewSettingService(db)
+	got, err := settingService.GetSetting(9)
+	if err != nil {
+		t.Fatalf("GetSetting after migration failed: %v", err)
+	}
+	if got.ChatID != "-1001234567890" || got.MessageThreadID != 42 {
+		t.Errorf("expected preserved ChatID/MessageThreadID, got %q / %d", got.ChatID, got.MessageThreadID)
+	}
+	if got.DisableNotification != false {
+		t.Errorf("expected migrated DisableNotification false, got %v", got.DisableNotification)
+	}
+
+	got.DisableNotification = true
+	if err := settingService.UpdateSetting(9, got); err != nil {
+		t.Fatalf("UpdateSetting(DisableNotification=true) after migration failed: %v", err)
+	}
+	updated, err := settingService.GetSetting(9)
+	if err != nil {
+		t.Fatalf("GetSetting after update failed: %v", err)
+	}
+	if !updated.DisableNotification {
+		t.Fatalf("expected updated DisableNotification true, got false")
 	}
 }

@@ -49,6 +49,7 @@ export const getSettingMock = Mock.mock(
         spoiler_content: Random.boolean(),
         send_attachments: Random.boolean(),
         disable_link_preview: Random.boolean(),
+        disable_notification: false,
       },
     }
     // console.log('getSetting mock response', setting)

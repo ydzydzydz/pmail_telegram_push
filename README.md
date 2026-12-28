@@ -13,6 +13,7 @@
 - **设置代理**：支持通过 HTTP 或 Socks5 代理发送请求。
 - **多用户支持**：每个用户可以独立配置自己的 Telegram 聊天 ID。
 - **话题推送**：支持配置可选的 Message Thread ID，将邮件推送至 Telegram 超级群组指定话题（Forum Topic）。
+- **静默推送**：支持可选开启静默通知（`disable_notification`），推送邮件时不触发声音提醒。
 
 ## 🚀 安装
 

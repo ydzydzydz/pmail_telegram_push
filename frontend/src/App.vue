@@ -74,6 +74,13 @@
             :disabled="formData.chat_id.trim().length === 0"
           />
         </el-form-item>
+
+        <el-form-item label="静默推送">
+          <el-switch
+            v-model="formData.disable_notification"
+            :disabled="formData.chat_id.trim().length === 0"
+          />
+        </el-form-item>
       </el-form>
 
       <el-form-item>
@@ -188,6 +195,7 @@ const formData = ref<SettingForm>({
   spoiler_content: true,
   send_attachments: true,
   disable_link_preview: true,
+  disable_notification: false,
 })
 
 const validateMessageThreadId = (
@@ -233,6 +241,7 @@ const toSettingPayload = (form: SettingForm): Setting => {
     spoiler_content: form.spoiler_content,
     send_attachments: form.send_attachments,
     disable_link_preview: form.disable_link_preview,
+    disable_notification: form.disable_notification,
   }
 }
 
@@ -246,6 +255,7 @@ const fetchSetting = () => {
           ...response.data,
           message_thread_id:
             response.data.message_thread_id > 0 ? String(response.data.message_thread_id) : '',
+          disable_notification: response.data.disable_notification ?? false,
         }
       }
     })

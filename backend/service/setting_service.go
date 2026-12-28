@@ -16,12 +16,13 @@ type SettingService struct {
 }
 
 const (
-	DefaultChatID             = ""   // 默认聊天id, 为空时, 则不发送
-	DefaultMessageThreadID    = 0    // 默认话题id, 为 0 时不指定话题
-	DefaultShowContent        = true // 是否显示邮件内容
-	DefaultSpoilerContent     = true // 是否 spoiler 显示邮件内容
-	DefaultSendAttachments    = true // 是否发送附件
-	DefaultDisableLinkPreview = true // 是否禁用链接预览
+	DefaultChatID              = ""    // 默认聊天id, 为空时, 则不发送
+	DefaultMessageThreadID     = 0     // 默认话题id, 为 0 时不指定话题
+	DefaultShowContent         = true  // 是否显示邮件内容
+	DefaultSpoilerContent      = true  // 是否 spoiler 显示邮件内容
+	DefaultSendAttachments     = true  // 是否发送附件
+	DefaultDisableLinkPreview  = true  // 是否禁用链接预览
+	DefaultDisableNotification = false // 是否静默推送
 )
 
 // NewSettingService 创建设置服务实例
@@ -81,13 +82,14 @@ func isDuplicateErr(err error) bool {
 // 如果不存在, 则创建默认设置
 func (s *SettingService) GetSetting(userID int) (*model.PluginTelegramPushSettingModel, error) {
 	defaultSetting := &model.PluginTelegramPushSettingModel{
-		UserID:             userID,
-		ChatID:             DefaultChatID,
-		MessageThreadID:    DefaultMessageThreadID,
-		ShowContent:        DefaultShowContent,
-		SpoilerContent:     DefaultSpoilerContent,
-		SendAttachments:    DefaultSendAttachments,
-		DisableLinkPreview: DefaultDisableLinkPreview,
+		UserID:              userID,
+		ChatID:              DefaultChatID,
+		MessageThreadID:     DefaultMessageThreadID,
+		ShowContent:         DefaultShowContent,
+		SpoilerContent:      DefaultSpoilerContent,
+		SendAttachments:     DefaultSendAttachments,
+		DisableLinkPreview:  DefaultDisableLinkPreview,
+		DisableNotification: DefaultDisableNotification,
 	}
 	return s.getOrCreateSetting(userID, defaultSetting)
 }
@@ -96,13 +98,14 @@ func (s *SettingService) GetSetting(userID int) (*model.PluginTelegramPushSettin
 // 如果不存在, 则创建默认设置后更新
 func (s *SettingService) UpdateSetting(userID int, setting *model.PluginTelegramPushSettingModel) error {
 	defaultSetting := &model.PluginTelegramPushSettingModel{
-		UserID:             userID,
-		ChatID:             DefaultChatID,
-		MessageThreadID:    DefaultMessageThreadID,
-		ShowContent:        DefaultShowContent,
-		SpoilerContent:     DefaultSpoilerContent,
-		SendAttachments:    DefaultSendAttachments,
-		DisableLinkPreview: DefaultDisableLinkPreview,
+		UserID:              userID,
+		ChatID:              DefaultChatID,
+		MessageThreadID:     DefaultMessageThreadID,
+		ShowContent:         DefaultShowContent,
+		SpoilerContent:      DefaultSpoilerContent,
+		SendAttachments:     DefaultSendAttachments,
+		DisableLinkPreview:  DefaultDisableLinkPreview,
+		DisableNotification: DefaultDisableNotification,
 	}
 	if _, err := s.getOrCreateSetting(userID, defaultSetting); err != nil {
 		return err
@@ -114,13 +117,14 @@ func (s *SettingService) UpdateSetting(userID int, setting *model.PluginTelegram
 // CreateDefaultSetting 创建默认设置
 func (s *SettingService) CreateDefaultSetting(userID int) error {
 	setting := &model.PluginTelegramPushSettingModel{
-		UserID:             userID,
-		ChatID:             DefaultChatID,
-		MessageThreadID:    DefaultMessageThreadID,
-		ShowContent:        DefaultShowContent,
-		SpoilerContent:     DefaultSpoilerContent,
-		SendAttachments:    DefaultSendAttachments,
-		DisableLinkPreview: DefaultDisableLinkPreview,
+		UserID:              userID,
+		ChatID:              DefaultChatID,
+		MessageThreadID:     DefaultMessageThreadID,
+		ShowContent:         DefaultShowContent,
+		SpoilerContent:      DefaultSpoilerContent,
+		SendAttachments:     DefaultSendAttachments,
+		DisableLinkPreview:  DefaultDisableLinkPreview,
+		DisableNotification: DefaultDisableNotification,
 	}
 	_, err := s.db.Insert(setting)
 	return err

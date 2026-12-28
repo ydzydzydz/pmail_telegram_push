@@ -248,3 +248,116 @@ func TestTelegramBotSender_SendNotification_MessageThreadID(t *testing.T) {
 		}
 	})
 }
+
+func TestTelegramBotSender_DisableNotification(t *testing.T) {
+	srv, getRequests, reset := newTestTelegramServer(t)
+	defer srv.Close()
+
+	s := newTestSender(t, srv.URL)
+
+	sampleEmail := func() *parsemail.Email {
+		return &parsemail.Email{
+			Subject: "Silent Subject",
+			From:    &parsemail.User{EmailAddress: "sender@example.com"},
+			To:      []*parsemail.User{{EmailAddress: "recipient@example.com"}},
+			Text:    []byte("Hello silently"),
+			Attachments: []*parsemail.Attachment{
+				{
+					Filename:    "note.txt",
+					ContentType: "text/plain",
+					Content:     []byte("attachment content"),
+				},
+			},
+		}
+	}
+
+	t.Run("SendTestMessage with disable_notification=true sends field", func(t *testing.T) {
+		reset()
+		setting := &model.PluginTelegramPushSettingModel{
+			ChatID:              "-1001234567890",
+			MessageThreadID:     42,
+			DisableNotification: true,
+		}
+		if err := s.SendTestMessage(context.Background(), setting); err != nil {
+			t.Fatalf("SendTestMessage failed: %v", err)
+		}
+		reqs := getRequests()
+		if len(reqs) != 1 {
+			t.Fatalf("expected 1 request, got %d", len(reqs))
+		}
+		if got := reqs[0].fields["disable_notification"]; got != "true" {
+			t.Errorf("expected disable_notification=true, got %q", got)
+		}
+	})
+
+	t.Run("SendTestMessage with disable_notification=false omits field", func(t *testing.T) {
+		reset()
+		setting := &model.PluginTelegramPushSettingModel{
+			ChatID:              "-1001234567890",
+			MessageThreadID:     42,
+			DisableNotification: false,
+		}
+		if err := s.SendTestMessage(context.Background(), setting); err != nil {
+			t.Fatalf("SendTestMessage failed: %v", err)
+		}
+		reqs := getRequests()
+		if len(reqs) != 1 {
+			t.Fatalf("expected 1 request, got %d", len(reqs))
+		}
+		if val, exists := reqs[0].fields["disable_notification"]; exists {
+			t.Errorf("expected disable_notification to be omitted, got %q", val)
+		}
+	})
+
+	t.Run("SendNotification with disable_notification=true sends field on sendMessage and sendMediaGroup", func(t *testing.T) {
+		reset()
+		setting := &model.PluginTelegramPushSettingModel{
+			ChatID:              "-1001234567890",
+			MessageThreadID:     42,
+			ShowContent:         true,
+			SpoilerContent:      false,
+			SendAttachments:     true,
+			DisableLinkPreview:  true,
+			DisableNotification: true,
+		}
+		if err := s.SendNotification(context.Background(), setting, 10, sampleEmail()); err != nil {
+			t.Fatalf("SendNotification failed: %v", err)
+		}
+		reqs := getRequests()
+		if len(reqs) != 2 {
+			t.Fatalf("expected 2 requests, got %d", len(reqs))
+		}
+		if got := reqs[0].fields["disable_notification"]; got != "true" {
+			t.Errorf("sendMessage: expected disable_notification=true, got %q", got)
+		}
+		if got := reqs[1].fields["disable_notification"]; got != "true" {
+			t.Errorf("sendMediaGroup: expected disable_notification=true, got %q", got)
+		}
+	})
+
+	t.Run("SendNotification with disable_notification=false omits field on sendMessage and sendMediaGroup", func(t *testing.T) {
+		reset()
+		setting := &model.PluginTelegramPushSettingModel{
+			ChatID:              "-1001234567890",
+			MessageThreadID:     42,
+			ShowContent:         true,
+			SpoilerContent:      false,
+			SendAttachments:     true,
+			DisableLinkPreview:  true,
+			DisableNotification: false,
+		}
+		if err := s.SendNotification(context.Background(), setting, 10, sampleEmail()); err != nil {
+			t.Fatalf("SendNotification failed: %v", err)
+		}
+		reqs := getRequests()
+		if len(reqs) != 2 {
+			t.Fatalf("expected 2 requests, got %d", len(reqs))
+		}
+		if val, exists := reqs[0].fields["disable_notification"]; exists {
+			t.Errorf("sendMessage: expected disable_notification to be omitted, got %q", val)
+		}
+		if val, exists := reqs[1].fields["disable_notification"]; exists {
+			t.Errorf("sendMediaGroup: expected disable_notification to be omitted, got %q", val)
+		}
+	})
+}

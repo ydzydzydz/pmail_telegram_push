@@ -19,4 +19,5 @@ export interface Setting {
   spoiler_content: boolean
   send_attachments: boolean
   disable_link_preview: boolean
+  disable_notification: boolean
 }
